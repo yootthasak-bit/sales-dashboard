@@ -1,82 +1,51 @@
 <script>
-// === INITIAL DATA ===
 let salesData = {
-  labels: ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'],
+  labels: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
   v2025: new Array(12).fill(0),
   v2026: new Array(12).fill(0)
 };
 
 let myChart;
 
-// === LOAD DATA FROM GOOGLE SHEET ===
 function loadFromGoogleSheet() {
-  const url = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT08wNJU2ObCJ2FnnBe1MRGwhNy8v4NgX6dvcgewapaFdaZxGloXNKVqB7o7M-Ce3oZGPfWzlVArIac/pub?output=csv";
+  const url = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT08wNJU2ObCJ2FnnBe1MRGwhNy8v4NgX6dvcgewapaFdaZxGloXNKVqB7o7M-Ce3oZGPfWzlVArIac/pub?gid=1534958560&single=true&output=csv";
 
   Papa.parse(url, {
     download: true,
-    header: true,
-    dynamicTyping: true,
     complete: function(results) {
-      const data = results.data;
+      const rows = results.data;
 
-      salesData.v2025 = new Array(12).fill(0);
-      salesData.v2026 = new Array(12).fill(0);
+      // 👉 row 2 = ปี 2025
+      const row2025 = rows[2];
+      // 👉 row 3 = ปี 2026
+      const row2026 = rows[3];
 
-      data.forEach((row, index) => {
-        if (index < 12) {
-          salesData.v2025[index] = row.Sales2025 || 0;
-          salesData.v2026[index] = row.Sales2026 || 0;
-        }
-      });
+      // ดึงค่าตั้งแต่ column B → M (12 เดือน)
+      for (let i = 0; i < 12; i++) {
+        salesData.v2025[i] = Number(row2025[i + 1].replace(/,/g,'')) || 0;
+        salesData.v2026[i] = Number(row2026[i + 1].replace(/,/g,'')) || 0;
+      }
 
-      updateDashboard();
+      updateChart();
     }
   });
 }
 
-// === RENDER FUNCTION ===
-function updateDashboard() {
-  const sum2025 = salesData.v2025.reduce((a, b) => a + b, 0);
-  const sum2026 = salesData.v2026.reduce((a, b) => a + b, 0);
-  
-  document.getElementById('kpi-total-2025').textContent = '฿' + sum2025.toLocaleString();
-  document.getElementById('kpi-total-2026').textContent = '฿' + sum2026.toLocaleString();
-
-  const tbody = document.getElementById('table-body');
-  tbody.innerHTML = '';
-  salesData.labels.forEach((m, i) => {
-    if(salesData.v2026[i] > 0 || salesData.v2025[i] > 0) {
-      const row = `<tr>
-        <td style="font-family:var(--mono)">${m}</td>
-        <td class="td-amount">฿${salesData.v2025[i].toLocaleString()}</td>
-        <td class="td-amount" style="color:var(--blue)">฿${salesData.v2026[i].toLocaleString()}</td>
-        <td><div class="mini-bar-bg"><div class="mini-bar-fill" style="width:${Math.min((salesData.v2026[i]/40000)*100, 100)}%"></div></div></td>
-      </tr>`;
-      tbody.insertAdjacentHTML('beforeend', row);
-    }
-  });
-
+function updateChart() {
   if (myChart) myChart.destroy();
+
   const ctx = document.getElementById('mainChart').getContext('2d');
   myChart = new Chart(ctx, {
     type: 'bar',
     data: {
       labels: salesData.labels,
       datasets: [
-        { label: '2025', data: salesData.v2025, backgroundColor: 'rgba(0,212,170,0.6)', borderRadius: 5 },
-        { label: '2026', data: salesData.v2026, backgroundColor: '#3b82f6', borderRadius: 5 }
+        { label: '2025', data: salesData.v2025, backgroundColor: 'rgba(0,212,170,0.6)' },
+        { label: '2026', data: salesData.v2026, backgroundColor: '#3b82f6' }
       ]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false
     }
   });
 }
 
-// === INITIAL LOAD ===
 loadFromGoogleSheet();
-
-// === AUTO REFRESH ===
-setInterval(loadFromGoogleSheet, 30000);
 </script>
